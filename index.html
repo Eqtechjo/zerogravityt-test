@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zero Gravity Productions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- GSAP -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+<style>
+  /* Scrollbar مخصص بلون الأخضر للمؤشر ولون المسار بالرمادي */
+::-webkit-scrollbar {
+  width: 10px;               /* عرض شريط التمرير */
+}
+
+::-webkit-scrollbar-track {
+  background: #555;           /* لون المسار (خلفية الشريط) بالرمادي */
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #22A006;  /* لون المؤشر (thumb) بالأخضر */
+  border-radius: 5px;         /* حواف دائرية */
+  border: 2px solid #000;     /* حدود حول المؤشر ليتناسب مع الخلفية */
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #44C20A;  /* لون المؤشر عند المرور بالفأرة */
+}
+
+:root{
+--black:#000;
+--white:#fff;
+--green:#22A006;
+--green-soft:rgba(34,160,6,.25);
+--muted:#9a9a9a;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+background:black;
+color:white;
+font-family:Inter,Helvetica,Arial,sans-serif;
+overflow-x:hidden;
+cursor:none;
+}
+ر
+/* CINEMATIC HAZE (background not flat) */
+/* تغبيش الخلفية باستخدام ضوضاء خفيفة */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85); /* خلي الخلفية مظلمة مع قليل من الشفافية */
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.9; /* تحكم في قوة تأثير الغباش */
+  mix-blend-mode: multiply; /* استخدام مزيج الألوان مع الخلفية */
+}
+
+/* CURSOR */
+.cursor{
+position:fixed;
+width:18px;height:18px;
+border:1px solid var(--green);
+border-radius:50%;
+pointer-events:none;
+z-index:2000;
+mix-blend-mode:difference;
+transition:transform .15s ease;
+}
+.cursor.big{transform:scale(2)}
+
+/* GRAIN CANVAS */
+#grain-canvas{
+position:fixed;
+inset:0;
+pointer-events:none;
+z-index:998;
+opacity:.06;
+}
+
+/* HEADER */
+header{
+position:fixed;
+top:0;left:0;
+width:100%;
+padding:28px 48px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+z-index:1500;
+pointer-events:none;
+}
+.logo{pointer-events:auto}
+.logo img{width:100px}
+
+/* MENU – CINEMATIC STYLE */
+.menu {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1600;
+}
+
+.menu-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  z-index: 1601;
+  filter: drop-shadow(0 0 4px #89a87c); /* توهج خفيف على خطوط الهامبرغر */
+  transition: transform 0.3s ease;
+}
+
+.menu-toggle:hover {
+  transform: scale(1.1); /* تكبير طفيف عند المرور */
+}
+
+.menu-toggle span {
+  width: 20px;
+  height: 2px;
+  background: #ffffff; /* اللون الأخضر الأساسي */
+  border-radius: 1px;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 6px rgba(133, 175, 123, 0.7); /* توهج سينمائي */
+}
+
+/* MENU ITEMS – الخلفية والفلتر */
+.menu-items {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+  transition: all 0.35s ease;
+  background: rgba(0,0,0,0.85); /* خلفية شفافة داكنة */
+  backdrop-filter: blur(10px); /* تأثير ضبابي خلفية */
+  padding: 20px 28px;
+  border-radius: 12px;
+  box-shadow: 0 0 40px rgba(34,160,6,0.4); /* توهج خفيف حول القائمة */
+}
+
+/* روابط المنيو */
+.menu-items a {
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  opacity: 0.8;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+/* تأثير Hover على الروابط */
+.menu-items a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0%;
+  height: 2px;
+  background: #22A006;
+  transition: width 0.3s ease;
+}
+
+.menu-items a:hover::after {
+  width: 100%;
+}
+
+.menu-items a:hover {
+  opacity: 1;
+  color: #22A006; /* يتوهج عند المرور */
+}
+
+/* تفعيل المنيو */
+.menu.active .menu-items {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* تأثير الدخول تدريجي للنصوص */
+.menu.active .menu-items a {
+  animation: menuFadeIn 0.5s forwards;
+}
+.menu.active .menu-items a:nth-child(1){animation-delay:0.3s;}
+.menu.active .menu-items a:nth-child(2){animation-delay:0.5s;}
+.menu.active .menu-items a:nth-child(3){animation-delay:0.7s;}
+.menu.active .menu-items a:nth-child(4){animation-delay:0.9s;}
+
+/* Keyframes تأثير السينما */
+@keyframes menuFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* GLOBAL */
+section{padding:180px 8%}
+h2{font-size:3rem;margin-bottom:40px}
+p{line-height:1.7;color:var(--muted);max-width:900px}
+
+/* HERO */
+#hero {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* تغليف الفيديو لتغطية كامل الحواف */
+.video-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120%;   /* اجعل العرض أكبر من 100% لتغطية الحواف */
+  height: 120%;  /* اجعل الارتفاع أكبر قليلًا لتغطية أي فراغ */
+  transform: translate(-10%, -10%); /* تحريك الفيديو للتمركز */
+  z-index: -1;
+}
+
+.video-wrapper iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#hero video{
+position:absolute;
+width:100%;height:100%;
+object-fit:cover;
+filter:brightness(.55) contrast(1.25);
+}
+.hero-overlay{
+position:absolute;
+bottom:12%;
+left:8%;
+max-width:650px;
+}
+.hero-title,.hero-tagline,.hero-sub,.hero-cta{opacity:0}
+
+.hero-title{
+font-size:3.8rem;
+letter-spacing:2px;
+text-shadow:0 0 20px rgba(34,160,6,.4);
+}
+.hero-tagline{font-size:1.6rem;margin:18px 0}
+.hero-sub{margin-bottom:36px}
+
+.hero-cta button{
+padding:16px 34px;
+margin-right:14px;
+border:none;
+cursor:pointer;
+font-weight:600;
+}
+.hero-cta .outline{
+background:transparent;
+border:1px solid var(--green);
+color:var(--green);
+}
+.hero-cta button:not(.outline){
+background:var(--green);
+color:black;
+}
+
+/* STATEMENT */
+#statement{
+text-align:center;
+font-size:2.4rem;
+max-width:1000px;
+margin:auto;
+}
+
+/* PILLARS */
+#pillars{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:50px;
+}
+.pillar{
+padding:70px;
+background:rgba(255,255,255,.035);
+backdrop-filter:blur(14px);
+border:1px solid var(--green-soft);
+position:relative;
+overflow:hidden;
+}
+.pillar::after{
+content:"";
+position:absolute;
+inset:-100%;
+background:radial-gradient(circle,rgba(34,160,6,.25),transparent 60%);
+opacity:0;
+transition:.6s;
+}
+.pillar:hover::after{opacity:1}
+
+/* CREATE */
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:60px;
+}
+.item{
+border-left:2px solid var(--green);
+padding-left:28px;
+}
+/* تخصيص بعض الحركات للنصوص */
+.item {
+  opacity: 0;
+  transform: translateY(50px);  /* بدء النصوص من أسفل */
+  transition: transform 1.2s ease, opacity 1.2s ease;
+}
+
+/* عند الظهور */
+.item.visible {
+  opacity: 1;
+  transform: translateY(0);    /* تحريك النص للأعلى */
+}
+
+/* WORKS */
+#works{padding:0}
+.horizontal{
+display:flex;
+height:100vh;
+}
+.work{
+min-width:100vw;
+padding:80px;
+display:flex;
+align-items:flex-end;
+font-size:3rem;
+border-right:1px solid var(--green-soft);
+position:relative;
+overflow:hidden;
+}
+
+/* GREEN GLOW ON HOVER */
+.work::after{
+content:"";
+position:absolute;
+inset:0;
+background:radial-gradient(circle at 30% 80%, rgba(34,160,6,.25), transparent 55%);
+opacity:0;
+transition:.5s ease;
+pointer-events:none;
+}
+.work:hover::after{opacity:.35}
+
+.work span{
+font-size:1rem;
+color:var(--muted);
+display:block;
+margin-top:10px;
+z-index:2;
+position:relative;
+}
+.work video{
+position:absolute;
+inset:0;
+width:100%;
+height:100%;
+object-fit:cover;
+opacity:0;
+filter:brightness(.6) contrast(1.2);
+transition:.6s ease;
+}
+.work:hover video{opacity:1}
+
+/* WHY */
+#why{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:100px;
+align-items:center;
+}
+.abstract{
+height:380px;
+background:radial-gradient(circle at 30%,#22A006,transparent 65%);
+filter:blur(50px);
+}
+
+/* PROCESS */
+.step{
+margin:40px 0;
+font-size:1.3rem;
+position:relative;
+}
+.step::after{
+content:"";
+position:absolute;
+left:0;bottom:-12px;
+height:1px;width:0;
+background:var(--green);
+}
+
+/* AI */
+#ai{background:black}
+.ai-grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:40px;
+}
+.ai-card{
+padding:60px;
+border:1px solid var(--green-soft);
+background:rgba(255,255,255,.02);
+text-align:center;
+position:relative;
+overflow:hidden;
+}
+.ai-card::after{
+content:"";
+position:absolute;
+inset:0;
+background:radial-gradient(circle,var(--green),transparent 60%);
+opacity:0;
+transition:.4s;
+}
+.ai-card:hover::after{opacity:.25}
+
+/* CLIENTS */
+.logos{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+gap:50px;
+}
+.logos img{
+width:100%;
+max-width:140px;
+margin:auto;
+filter:brightness(0) invert(1);
+opacity:.4;
+transform:scale(.9);
+}
+
+/* CTA */
+#cta{text-align:center;padding:240px 10%}
+#cta h2{font-size:3.6rem}
+
+/* FOOTER */
+footer{
+padding:60px;
+text-align:center;
+color:var(--muted);
+}
+</style>
+</head>
+
+<body>
+
+<div class="cursor"></div>
+<canvas id="grain-canvas"></canvas>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1770857068/Untitled_design_-_2026-02-12T034355.563_imo36h.png">
+  </div>
+  <div class="menu" id="menu">
+    <div class="menu-toggle">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="menu-items">
+<a href="#hero">HOME</a>
+<a href="about-us.html">ABOUT</a>
+<a href="services.html">SERVICES</a>
+<a href="works.html">WORK</a>
+<a href="ai.html">MEDIA</a>
+<a href="cta.html">CONTACT</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="video-wrapper">
+    <iframe src="https://www.youtube.com/embed/O9h-ujslebA?autoplay=1&mute=1&controls=0&loop=1&playlist=O9h-ujslebA" 
+            frameborder="0" 
+            allow="autoplay; encrypted-media" 
+            allowfullscreen></iframe>
+  </div>
+
+  <div class="hero-overlay">
+    <h1 class="hero-title">ZERO GRAVITY PRODUCTIONS</h1>
+    <h2 class="hero-tagline">Cinematic Storytelling Beyond Limits</h2>
+    <p class="hero-sub">Art. Film. Intelligent Visuals.</p>
+    <div class="hero-cta">
+      <button>▶ View Showreel</button>
+      <button class="outline">⬤ Start a Project</button>
+    </div>
+  </div>
+</section>
+
+
+<!-- STATEMENT -->
+<section id="statement" class="reveal">
+We are a cinematic production studio crafting powerful visual stories for brands, institutions, and visionary creators.<br><br>
+For over 15 years, we’ve transformed ideas into emotionally-driven films — now evolving through advanced creative technologies and intelligent production tools.
+</section>
+
+<!-- PILLARS -->
+<section id="pillars">
+<div class="pillar reveal"><h3>ART</h3><p>Visual language<br>Emotion-driven concepts<br>Meaningful aesthetics</p></div>
+<div class="pillar reveal"><h3>CINEMA</h3><p>High-end film production<br>Commercials & documentaries<br>Cinematic storytelling</p></div>
+<div class="pillar reveal"><h3>INTELLIGENT VISUALS</h3><p>Advanced post-production<br>Hybrid workflows<br>AI-enhanced creativity</p></div>
+</section>
+
+<!-- CREATE -->
+<section>
+<h2 class="reveal">What We Create</h2>
+<div class="grid">
+<div class="item reveal">Cinematic Advertising</div>
+<div class="item reveal">Film & Artistic Production</div>
+<div class="item reveal">AI & Hybrid Visual Experiences</div>
+</div>
+</section>
+
+<!-- WORKS -->
+<section id="works">
+<div class="horizontal">
+<div class="work"><video muted loop playsinline preload="none"><source src="gwm-preview.mp4"></video>GWM<span>Cinematic Commercial</span></div>
+<div class="work"><video muted loop playsinline preload="none"><source src="unicef-preview.mp4"></video>UNICEF<span>Human Storytelling</span></div>
+<div class="work"><video muted loop playsinline preload="none"><source src="abc-preview.mp4"></video>ABC Bank<span>Brand Film</span></div>
+<div class="work"><video muted loop playsinline preload="none"><source src="hcc-preview.mp4"></video>Hussein Cancer Center<span>Emotional Narrative</span></div>
+</div>
+</section>
+
+<!-- WHY -->
+<section id="why">
+<div>
+<h2 class="reveal">Why Zero Gravity?</h2>
+<p class="reveal">
+Over 15 years of cinematic expertise<br>
+Trusted by global brands & institutions<br>
+Emotion-first storytelling<br>
+High-end production & finishing<br>
+Forward-thinking visual technology
+</p>
+</div>
+<div class="abstract"></div>
+</section>
+
+<!-- PROCESS -->
+<section>
+<h2 class="reveal">Our Creative Process</h2>
+<div class="step reveal">Concept & Vision</div>
+<div class="step reveal">Visual Development</div>
+<div class="step reveal">Production</div>
+<div class="step reveal">Intelligent Integration</div>
+<div class="step reveal">Post-Production & Final Delivery</div>
+</section>
+
+<!-- AI -->
+<section id="ai">
+<h2 class="reveal">Intelligent Visual Systems</h2>
+<div class="ai-grid">
+<div class="ai-card">AI Concept Generation</div>
+<div class="ai-card">Hybrid Film Pipelines</div>
+<div class="ai-card">Generative Visuals</div>
+<div class="ai-card">AI-Assisted Post Production</div>
+</div>
+</section>
+
+<!-- CLIENTS -->
+<section>
+<h2 class="reveal">Trusted By</h2>
+<div class="logos">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034112/20_dpe9sz.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034113/24_h608i7.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034113/23_rdts2b.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034113/22_qfps47.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034114/26_bhcsk0.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034114/25_pgforp.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034112/21_etwz3t.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034112/16_qlawkc.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/10_asftm8.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/27_hnm9yi.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/13_od5k7w.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/11_j6gygq.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/12_slngjl.png">
+<img src="https://res.cloudinary.com/dcbxuax2c/image/upload/v1771034111/17_pj44ok.png">
+</div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+<h2 class="reveal">Let’s create something cinematic.</h2>
+<button>Start Your Project</button>
+<button class="outline">Contact Us</button>
+<p class="hero-sub reveal">Based in Jordan — working globally.</p>
+</section>
+
+<footer>
+© Zero Gravity Productions · Instagram · Vimeo · YouTube
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* HERO */
+gsap.timeline()
+.to(".hero-title",{opacity:1,duration:1.6})
+.to(".hero-tagline",{opacity:1,duration:1.2},"-=1")
+.to(".hero-sub",{opacity:1,duration:1},"-=0.8")
+.to(".hero-cta",{opacity:1,duration:1},"-=0.6");
+
+/* REVEALS */
+gsap.utils.toArray(".reveal").forEach(el=>{
+gsap.from(el,{
+opacity:0,
+y:60,
+filter:"blur(10px)",
+duration:1.2,
+scrollTrigger:{
+trigger:el,
+start:"top 85%",
+once:true
+}
+});
+});
+
+/* WORKS – FIXED */
+const works = gsap.utils.toArray(".work");
+gsap.to(works,{
+xPercent:-100*(works.length-1),
+ease:"none",
+scrollTrigger:{
+trigger:"#works",
+pin:true,
+scrub:1,
+end:()=>"+="+window.innerWidth*(works.length-1)
+}
+});
+
+/* WORK VIDEO HOVER */
+document.querySelectorAll(".work").forEach(w=>{
+const v=w.querySelector("video");
+w.addEventListener("mouseenter",()=>v && v.play());
+w.addEventListener("mouseleave",()=>{
+if(v){v.pause();v.currentTime=0;}
+});
+});
+
+/* CLIENT LOGOS */
+gsap.utils.toArray(".logos img").forEach(l=>{
+gsap.to(l,{
+opacity:1,
+scale:1,
+scrollTrigger:{
+trigger:l,
+start:"top 85%",
+scrub:1
+}
+});
+});
+
+/* GRAIN – LIGHT */
+const c = document.getElementById("grain-canvas");
+const ctx = c.getContext("2d");
+
+function resize() {
+  c.width = innerWidth;
+  c.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+(function grain() {
+  const d = ctx.createImageData(c.width, c.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = Math.random() * 1000; // ضوضاء عشوائية بين 0 و 255
+    d.data[i] = v; // R
+    d.data[i + 1] = v; // G
+    d.data[i + 2] = v; // B
+    d.data[i + 3] = 18; // Alpha (شفافية) لتقليل تأثير الضوضاء
+  }
+  ctx.putImageData(d, 0, 0);
+  setTimeout(grain, 80); // تحديث الضوضاء كل 80 ملي ثانية
+})();
+
+/* =======================
+   MENU (HOVER VISUAL + CLICK TOGGLE)
+======================= */
+const menu = document.getElementById("menu");
+const toggle = menu.querySelector(".menu-toggle");
+const items  = menu.querySelector(".menu-items");
+
+// فتح / إغلاق عند الضغط
+toggle.addEventListener("click", (e) => {
+  e.stopPropagation();
+  menu.classList.toggle("active");
+});
+
+// إغلاق عند الضغط خارج المنيو
+document.addEventListener("click", () => {
+  menu.classList.remove("active");
+});
+
+// منع الإغلاق عند الضغط داخل المنيو
+items.addEventListener("click", (e) => {
+  e.stopPropagation();
+});
+
+/* =======================
+   CURSOR
+======================= */
+const cursor = document.querySelector(".cursor");
+
+addEventListener("mousemove", e=>{
+  cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+});
+
+document.querySelectorAll("button,a,.pillar,.work,img,.menu-toggle").forEach(el=>{
+  el.addEventListener("mouseenter", ()=>cursor.classList.add("big"));
+  el.addEventListener("mouseleave", ()=>cursor.classList.remove("big"));
+});
+
+/* =======================
+   ITEMS REVEAL (كما هو)
+======================= */
+gsap.utils.toArray(".item").forEach((el, index) => {
+  gsap.fromTo(el, {
+    opacity: 0,
+    y: 50
+  }, {
+    opacity: 1,
+    y: 0,
+    delay: index * 0.5,
+    duration: 1.2,
+    ease: "power2.out",
+    scrollTrigger: {
+      trigger: el,
+      start: "top 85%",
+      once: true
+    }
+  });
+});
+
+</script>
+
+</body>
+</html>
